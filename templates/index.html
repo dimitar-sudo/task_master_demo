@@ -6,19 +6,22 @@
         <h2>Add New Task</h2>
         <form method="POST" action="{{ url_for('add_task') }}" class="task-form">
             <div class="form-group">
+                <label for="task-content">Task Description</label>
                 <input 
+                    id="task-content"
                     type="text" 
                     name="content" 
                     placeholder="Enter task description..." 
                     required 
                     maxlength="500"
-                    class="input-field"
+                    class="task-input"
                 >
             </div>
             
             <div class="form-row">
                 <div class="form-group">
-                    <select name="category" class="input-field select-field">
+                    <label for="task-category">Category</label>
+                    <select id="task-category" name="category" class="task-select">
                         {% for cat in categories %}
                             <option value="{{ cat }}">{{ cat }}</option>
                         {% endfor %}
@@ -26,120 +29,124 @@
                 </div>
                 
                 <div class="form-group">
+                    <label for="task-deadline">Deadline (Optional)</label>
                     <input 
+                        id="task-deadline"
                         type="datetime-local" 
                         name="deadline" 
-                        class="input-field"
-                        title="Optional deadline"
+                        class="task-input"
                     >
                 </div>
             </div>
             
             <button type="submit" class="btn btn-primary">
-                <span class="btn-icon">+</span> Add Task
+                <span>+</span> Add Task
             </button>
         </form>
     </div>
     
     <div class="filter-section">
         <form method="GET" class="filter-form" id="filter-form">
-            <div class="filter-group">
+            <input 
+                type="text" 
+                name="search" 
+                placeholder="Search tasks..." 
+                value="{{ current_search }}"
+                class="search-input"
+            >
+            
+            <select name="category" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+                <option value="All" {% if current_category == 'All' %}selected{% endif %}>All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if current_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+            
+            <select name="sort" class="filter-select" onchange="document.getElementById('filter-form').submit()">
+                <option value="date" {% if current_sort == 'date' %}selected{% endif %}>Sort by Date</option>
+                <option value="deadline" {% if current_sort == 'deadline' %}selected{% endif %}>Sort by Deadline</option>
+                <option value="category" {% if current_sort == 'category' %}selected{% endif %}>Sort by Category</option>
+            </select>
+            
+            <label style="display: flex; align-items: center; gap: 0.5rem;">
                 <input 
-                    type="text" 
-                    name="search" 
-                    placeholder="Search tasks..." 
-                    value="{{ current_search }}"
-                    class="input-field search-input"
+                    type="checkbox" 
+                    name="show_completed" 
+                    value="true" 
+                    {% if show_completed %}checked{% endif %}
+                    onchange="document.getElementById('filter-form').submit()"
                 >
-            </div>
+                <span>Show Completed</span>
+            </label>
             
-            <div class="filter-group">
-                <select name="category" class="input-field select-field" onchange="document.getElementById('filter-form').submit()">
-                    <option value="All" {% if current_category == 'All' %}selected{% endif %}>All Categories</option>
-                    {% for cat in categories %}
-                        <option value="{{ cat }}" {% if current_category == cat %}selected{% endif %}>{{ cat }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            
-            <div class="filter-group">
-                <select name="sort" class="input-field select-field" onchange="document.getElementById('filter-form').submit()">
-                    <option value="date" {% if current_sort == 'date' %}selected{% endif %}>Sort by Date</option>
-                    <option value="deadline" {% if current_sort == 'deadline' %}selected{% endif %}>Sort by Deadline</option>
-                    <option value="category" {% if current_sort == 'category' %}selected{% endif %}>Sort by Category</option>
-                </select>
-            </div>
-            
-            <div class="filter-group checkbox-group">
-                <label class="checkbox-label">
-                    <input 
-                        type="checkbox" 
-                        name="show_completed" 
-                        value="true" 
-                        {% if show_completed %}checked{% endif %}
-                        onchange="document.getElementById('filter-form').submit()"
-                    >
-                    <span>Show Completed</span>
-                </label>
-            </div>
+            <button type="submit" class="btn btn-secondary">Search</button>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Clear</a>
         </form>
     </div>
     
-    <div class="tasks-list">
-        <h2>Tasks <span class="task-count">({{ tasks|length }})</span></h2>
+    <div class="tasks-section">
+        <h2>Tasks <span style="color: var(--text-secondary);">({{ tasks|length }})</span></h2>
         
         {% if tasks|length == 0 %}
             <div class="empty-state">
                 <div class="empty-icon">📋</div>
-                <p>No tasks found. Create your first task above!</p>
+                <h3>No tasks found</h3>
+                <p>Create your first task above!</p>
             </div>
         {% else %}
-            {% for task in tasks %}
-                <div class="task-card {% if task.completed %}task-completed{% endif %} {% if task|is_overdue %}task-overdue{% endif %}" data-task-id="{{ task.id }}">
-                    <div class="task-checkbox">
-                        <input 
-                            type="checkbox" 
-                            {% if task.completed %}checked{% endif %}
-                            onchange="window.location.href='{{ url_for('toggle_task', task_id=task.id) }}'"
-                            class="checkbox-input"
-                        >
-                    </div>
-                    
-                    <div class="task-content">
-                        <div class="task-text">{{ task.content }}</div>
-                        
-                        <div class="task-meta">
-                            <span class="task-category badge badge-{{ task.category|lower }}">
+            <div class="tasks-grid">
+                {% for task in tasks %}
+                    <div class="task-card {% if task.completed %}completed{% endif %} {% if task|is_overdue %}overdue{% endif %}">
+                        <div class="task-header">
+                            <div class="task-checkbox-wrapper">
+                                <input 
+                                    type="checkbox" 
+                                    class="task-checkbox"
+                                    {% if task.completed %}checked{% endif %}
+                                    onchange="window.location.href='{{ url_for('toggle_task', task_id=task.id) }}'"
+                                >
+                            </div>
+                            
+                            <span class="task-category category-{{ task.category|lower }}">
                                 {{ task.category }}
                             </span>
-                            
-                            <span class="task-date">
-                                Created: {{ task.date_created|format_date }}
-                            </span>
-                            
-                            {% if task.deadline %}
-                                <span class="task-deadline {% if task|is_overdue %}deadline-overdue{% endif %}">
-                                    {% if task|is_overdue %}⚠️{% else %}📅{% endif %}
-                                    {{ task.deadline|format_datetime }}
+                        </div>
+                        
+                        <div class="task-body">
+                            <p class="task-content">{{ task.content }}</p>
+                        </div>
+                        
+                        <div class="task-footer">
+                            <div class="task-meta">
+                                <span class="task-date">
+                                    Created: {{ task.date_created|format_date }}
                                 </span>
-                            {% endif %}
+                                
+                                {% if task.deadline %}
+                                    <span class="task-deadline {% if task|is_overdue %}overdue-text{% endif %}">
+                                        {% if task|is_overdue %}⚠️{% else %}📅{% endif %}
+                                        Due: {{ task.deadline|format_datetime }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="task-actions">
+                                <a href="{{ url_for('update_task', task_id=task.id) }}" class="btn-icon" title="Edit">
+                                    ✏️
+                                </a>
+                                <a 
+                                    href="{{ url_for('delete_task', task_id=task.id) }}" 
+                                    class="btn-icon delete-btn"
+                                    title="Delete"
+                                    onclick="return confirm('Are you sure you want to delete this task?')"
+                                >
+                                    🗑️
+                                </a>
+                            </div>
                         </div>
                     </div>
-                    
-                    <div class="task-actions">
-                        <a href="{{ url_for('update_task', task_id=task.id) }}" class="btn btn-secondary btn-small">
-                            Edit
-                        </a>
-                        <a 
-                            href="{{ url_for('delete_task', task_id=task.id) }}" 
-                            class="btn btn-danger btn-small"
-                            onclick="return confirm('Are you sure you want to delete this task?')"
-                        >
-                            Delete
-                        </a>
-                    </div>
-                </div>
-            {% endfor %}
+                {% endfor %}
+            </div>
         {% endif %}
     </div>
 </div>
